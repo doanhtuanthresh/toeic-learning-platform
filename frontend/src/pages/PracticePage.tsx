@@ -62,10 +62,12 @@ export const PracticePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialPart = Number(searchParams.get('part') || 5);
 
+  const { getEntry, setEntry, invalidate } = useDataCacheStore();
+  const cachedTopics = getEntry<string[]>('practiceTopics');
   const [part, setPart] = useState<number>(initialPart >= 1 && initialPart <= 7 ? initialPart : 5);
   const [difficulty, setDifficulty] = useState<string>('ALL');
   const [topic, setTopic] = useState<string>('ALL');
-  const [topics, setTopics] = useState<string[]>([]);
+  const [topics, setTopics] = useState<string[]>(cachedTopics || []);
   const [limit, setLimit] = useState<number>(10);
   const [random, setRandom] = useState<boolean>(true);
 
@@ -73,6 +75,7 @@ export const PracticePage: React.FC = () => {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, FeedbackResult>>({});
+  const [pendingOption, setPendingOption] = useState<{ questionId: string; label: string } | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [sessionStartedAt, setSessionStartedAt] = useState<number>(0);
@@ -84,7 +87,11 @@ export const PracticePage: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
-    api.get('/questions/topics').then((res) => setTopics(res.data.data || []));
+    api.get('/questions/topics').then((res) => {
+      const list = res.data.data || [];
+      setTopics(list);
+      setEntry('practiceTopics', list);
+    });
   }, []);
 
   const startSession = async () => {
@@ -111,14 +118,19 @@ export const PracticePage: React.FC = () => {
   };
 
   const handleSelectOption = async (questionId: string, label: string) => {
-    if (!sessionId || feedbackMap[questionId]) return;
+    if (!sessionId || feedbackMap[questionId] || pendingOption) return;
+    setPendingOption({ questionId, label });
     const elapsed = Math.max(1, Math.round((Date.now() - questionStartedAt) / 1000));
-    const res = await api.post(`/practice/sessions/${sessionId}/answer`, {
-      questionId,
-      selectedOption: label,
-      timeSpentSec: elapsed,
-    });
-    setFeedbackMap((prev) => ({ ...prev, [questionId]: res.data.data }));
+    try {
+      const res = await api.post(`/practice/sessions/${sessionId}/answer`, {
+        questionId,
+        selectedOption: label,
+        timeSpentSec: elapsed,
+      });
+      setFeedbackMap((prev) => ({ ...prev, [questionId]: res.data.data }));
+    } finally {
+      setPendingOption(null);
+    }
   };
 
   const handleCompleteSession = async () => {
@@ -127,7 +139,7 @@ export const PracticePage: React.FC = () => {
     const res = await api.post(`/practice/sessions/${sessionId}/complete`, {
       timeSpentSec: totalSec,
     });
-    useDataCacheStore.getState().invalidate(['dashboard', 'mistakes', 'history']);
+    invalidate(['dashboard', 'mistakes', 'history']);
     setCompletedSummary({
       correct: res.data.data.correctCount,
       total: res.data.data.totalQuestions,
@@ -355,6 +367,9 @@ export const PracticePage: React.FC = () => {
             {currentQuestion.options.map((opt) => {
               const isSelected = currentFeedback?.selectedOption === opt.label;
               const isCorrectOpt = currentFeedback?.correctOption === opt.label;
+              const isPendingThis =
+                pendingOption?.questionId === currentQuestion.id &&
+                pendingOption?.label === opt.label;
 
               let btnClass =
                 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40 text-slate-800';
@@ -366,15 +381,17 @@ export const PracticePage: React.FC = () => {
                 } else {
                   btnClass = 'border-slate-200 bg-slate-50 text-slate-500';
                 }
+              } else if (isPendingThis) {
+                btnClass = 'border-blue-500 bg-blue-50 text-blue-900';
               }
 
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  disabled={Boolean(currentFeedback)}
+                  disabled={Boolean(currentFeedback) || Boolean(pendingOption)}
                   onClick={() => handleSelectOption(currentQuestion.id, opt.label)}
-                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition ${btnClass}`}
+                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-colors ${btnClass}`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
@@ -382,6 +399,9 @@ export const PracticePage: React.FC = () => {
                     </span>
                     <span>{opt.content}</span>
                   </div>
+                  {isPendingThis && (
+                    <span className="text-xs font-medium text-blue-600">Checking…</span>
+                  )}
                   {currentFeedback && isCorrectOpt && (
                     <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
                   )}

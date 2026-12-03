@@ -48,7 +48,7 @@ router.post(
 
       let questions = await prisma.question.findMany({
         where,
-        take: random ? 100 : limit,
+        take: random ? Math.min(limit * 3, 40) : limit,
         orderBy: [{ part: 'asc' }, { questionNumber: 'asc' }],
         select: {
           id: true,
@@ -128,57 +128,65 @@ router.post(
         typeof submitAnswerSchema
       >;
 
-      const session = await prisma.practiceSession.findFirst({
-        where: { id: sessionId, userId },
-      });
+      const [session, question, existing] = await Promise.all([
+        prisma.practiceSession.findFirst({
+          where: { id: sessionId, userId },
+          select: { id: true },
+        }),
+        prisma.question.findUnique({
+          where: { id: questionId },
+          select: {
+            id: true,
+            correctOption: true,
+            transcript: true,
+            explanation: true,
+            questionGroup: { select: { transcript: true } },
+            questionTags: { select: { tag: { select: { name: true, category: true } } } },
+          },
+        }),
+        prisma.userAnswer.findFirst({
+          where: { userId, practiceSessionId: sessionId, questionId },
+          select: { id: true, isCorrect: true },
+        }),
+      ]);
+
       if (!session) {
         throw new AppError('Practice session not found', 404, 'NOT_FOUND');
       }
-
-      const question = await prisma.question.findUnique({
-        where: { id: questionId },
-        include: {
-          explanation: true,
-          questionGroup: { select: { transcript: true, passageText: true } },
-          options: { orderBy: { label: 'asc' } },
-          questionTags: { include: { tag: true } },
-        },
-      });
       if (!question) {
         throw new AppError('Question not found', 404, 'NOT_FOUND');
       }
 
       const isCorrect = question.correctOption === selectedOption;
+      const correctDelta = existing
+        ? (isCorrect ? 1 : 0) - (existing.isCorrect ? 1 : 0)
+        : isCorrect
+          ? 1
+          : 0;
 
-      const existing = await prisma.userAnswer.findFirst({
-        where: { userId, practiceSessionId: sessionId, questionId },
-      });
-
-      if (existing) {
-        await prisma.userAnswer.update({
-          where: { id: existing.id },
-          data: { selectedOption, isCorrect, timeSpentSec },
-        });
-      } else {
-        await prisma.userAnswer.create({
-          data: {
-            userId,
-            questionId,
-            practiceSessionId: sessionId,
-            selectedOption,
-            isCorrect,
-            timeSpentSec,
-          },
-        });
-      }
-
-      const correctCount = await prisma.userAnswer.count({
-        where: { practiceSessionId: sessionId, isCorrect: true },
-      });
-      await prisma.practiceSession.update({
-        where: { id: sessionId },
-        data: { correctCount },
-      });
+      await Promise.all([
+        existing
+          ? prisma.userAnswer.update({
+              where: { id: existing.id },
+              data: { selectedOption, isCorrect, timeSpentSec },
+            })
+          : prisma.userAnswer.create({
+              data: {
+                userId,
+                questionId,
+                practiceSessionId: sessionId,
+                selectedOption,
+                isCorrect,
+                timeSpentSec,
+              },
+            }),
+        correctDelta !== 0
+          ? prisma.practiceSession.update({
+              where: { id: sessionId },
+              data: { correctCount: { increment: correctDelta } },
+            })
+          : Promise.resolve(),
+      ]);
 
       res.json({
         success: true,
