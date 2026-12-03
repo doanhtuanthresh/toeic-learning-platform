@@ -1,5 +1,7 @@
 # TOEICMaster — Full-Stack TOEIC Learning & Examination Platform
 
+**Live Production URL:** https://toeic-learning-platform-two.vercel.app
+
 A full-stack TOEIC Listening & Reading learning, practice, mock examination, mistake analysis, and spaced-repetition flashcard platform built with React, Vite, Tailwind CSS, Recharts, Zustand, Node.js, Express, PostgreSQL, and Prisma ORM.
 
 ## Architecture
