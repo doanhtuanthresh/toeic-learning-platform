@@ -278,42 +278,83 @@ export const ExamRunnerPage: React.FC = () => {
             />
           )}
 
-          {group?.passageText && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
-              {group.passageText}
+          {group?.passageText ? (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-800 whitespace-pre-line lg:max-h-[520px] lg:overflow-y-auto">
+                {group.title && (
+                  <p className="font-bold text-slate-900 mb-3 pb-2 border-b border-slate-200">
+                    {group.title}
+                  </p>
+                )}
+                {group.passageText}
+              </div>
+
+              <div className="space-y-4">
+                <p className="text-base font-semibold text-slate-900">{currentQ.prompt}</p>
+                <div className="space-y-2.5">
+                  {currentQ.options.map((opt) => {
+                    const selected = answers[currentQ.id] === opt.label;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAnswer(currentQ.id, opt.label)}
+                        className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
+                          selected
+                            ? 'border-blue-600 bg-blue-50 text-blue-900 font-medium'
+                            : 'border-slate-200 bg-white hover:border-blue-300 text-slate-800'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                            selected
+                              ? 'border-blue-600 bg-blue-600 text-white'
+                              : 'border-slate-300 text-slate-600'
+                          }`}
+                        >
+                          {opt.label}
+                        </span>
+                        <span>{opt.content}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
+          ) : (
+            <>
+              <p className="text-base font-semibold text-slate-900">{currentQ.prompt}</p>
+
+              <div className="space-y-2.5">
+                {currentQ.options.map((opt) => {
+                  const selected = answers[currentQ.id] === opt.label;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectAnswer(currentQ.id, opt.label)}
+                      className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
+                        selected
+                          ? 'border-blue-600 bg-blue-50 text-blue-900 font-medium'
+                          : 'border-slate-200 bg-white hover:border-blue-300 text-slate-800'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                          selected
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-300 text-slate-600'
+                        }`}
+                      >
+                        {opt.label}
+                      </span>
+                      <span>{opt.content}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
-
-          <p className="text-base font-semibold text-slate-900">{currentQ.prompt}</p>
-
-          <div className="space-y-2.5">
-            {currentQ.options.map((opt) => {
-              const selected = answers[currentQ.id] === opt.label;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleSelectAnswer(currentQ.id, opt.label)}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
-                    selected
-                      ? 'border-blue-600 bg-blue-50 text-blue-900 font-medium'
-                      : 'border-slate-200 bg-white hover:border-blue-300 text-slate-800'
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                      selected
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-300 text-slate-600'
-                    }`}
-                  >
-                    {opt.label}
-                  </span>
-                  <span>{opt.content}</span>
-                </button>
-              );
-            })}
-          </div>
 
           <div className="flex items-center justify-between pt-3">
             <button

@@ -88,7 +88,24 @@ router.post(
       });
 
       if (random) {
-        questions = questions.sort(() => Math.random() - 0.5).slice(0, limit);
+        if (part && [3, 4, 6, 7].includes(part)) {
+          // Shuffle by questionGroupId so multi-question conversations/passages stay together
+          const groupOrder = new Map<string, number>();
+          questions.forEach((q) => {
+            const key = q.questionGroup?.id || q.id;
+            if (!groupOrder.has(key)) groupOrder.set(key, Math.random());
+          });
+          questions = questions
+            .sort((a, b) => {
+              const ga = groupOrder.get(a.questionGroup?.id || a.id) ?? 0;
+              const gb = groupOrder.get(b.questionGroup?.id || b.id) ?? 0;
+              if (ga !== gb) return ga - gb;
+              return a.questionNumber - b.questionNumber;
+            })
+            .slice(0, limit);
+        } else {
+          questions = questions.sort(() => Math.random() - 0.5).slice(0, limit);
+        }
       }
 
       const session = await prisma.practiceSession.create({
