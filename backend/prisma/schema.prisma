@@ -1,0 +1,407 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum SectionType {
+  LISTENING
+  READING
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum TagCategory {
+  GRAMMAR
+  VOCABULARY
+  ERROR_TYPE
+  TOPIC
+}
+
+enum MediaType {
+  AUDIO
+  IMAGE
+}
+
+enum FlashcardStatus {
+  NEW
+  LEARNING
+  KNOWN
+  DIFFICULT
+}
+
+enum ReviewRating {
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  targetScore  Int      @default(750) @map("target_score")
+  dailyGoal    Int      @default(20) @map("daily_goal")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  testAttempts          TestAttempt[]
+  practiceSessions      PracticeSession[]
+  userAnswers           UserAnswer[]
+  flashcardProgress     FlashcardProgress[]
+  flashcardReviews      FlashcardReview[]
+  savedQuestions        SavedQuestion[]
+  vocabularyCollections VocabularyCollection[]
+
+  @@map("users")
+}
+
+model Test {
+  id                 String   @id @default(cuid())
+  title              String
+  description        String?
+  isFullLength       Boolean  @default(true) @map("is_full_length")
+  totalQuestions     Int      @default(200) @map("total_questions")
+  listeningDurationM Int      @default(45) @map("listening_duration_m")
+  readingDurationM   Int      @default(75) @map("reading_duration_m")
+  source             String   @default("Original TOEIC-Style Practice Set")
+  license            String   @default("CC-BY-4.0")
+  isPublished        Boolean  @default(true) @map("is_published")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  sections     TestSection[]
+  testAttempts TestAttempt[]
+
+  @@map("tests")
+}
+
+model TestSection {
+  id          String      @id @default(cuid())
+  testId      String      @map("test_id")
+  sectionType SectionType @map("section_type")
+  part        Int
+  title       String
+  orderIndex  Int         @map("order_index")
+  durationMin Int?        @map("duration_min")
+
+  test           Test            @relation(fields: [testId], references: [id], onDelete: Cascade)
+  questionGroups QuestionGroup[]
+  questions      Question[]
+
+  @@index([testId, part])
+  @@map("test_sections")
+}
+
+model MediaAsset {
+  id        String    @id @default(cuid())
+  type      MediaType
+  url       String
+  mimeType  String    @map("mime_type")
+  durationS Int?      @map("duration_s")
+  altText   String?   @map("alt_text")
+  source    String    @default("Original")
+  license   String    @default("CC-BY-4.0")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  questionGroupsAudio QuestionGroup[] @relation("GroupAudio")
+  questionGroupsImage QuestionGroup[] @relation("GroupImage")
+  questionsAudio      Question[]      @relation("QuestionAudio")
+  questionsImage      Question[]      @relation("QuestionImage")
+
+  @@map("media_assets")
+}
+
+model QuestionGroup {
+  id            String   @id @default(cuid())
+  testSectionId String?  @map("test_section_id")
+  part          Int
+  title         String?
+  passageText   String?  @map("passage_text")
+  passageType   String?  @map("passage_type") // single, double, triple, conversation, talk, text_completion
+  transcript    String?
+  audioAssetId  String?  @map("audio_asset_id")
+  imageAssetId  String?  @map("image_asset_id")
+  orderIndex    Int      @default(0) @map("order_index")
+  source        String   @default("Original TOEIC-Style")
+  license       String   @default("CC-BY-4.0")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  testSection TestSection? @relation(fields: [testSectionId], references: [id], onDelete: SetNull)
+  audioAsset  MediaAsset?  @relation("GroupAudio", fields: [audioAssetId], references: [id], onDelete: SetNull)
+  imageAsset  MediaAsset?  @relation("GroupImage", fields: [imageAssetId], references: [id], onDelete: SetNull)
+  questions   Question[]
+
+  @@index([part])
+  @@index([testSectionId])
+  @@map("question_groups")
+}
+
+model Question {
+  id              String     @id @default(cuid())
+  testSectionId   String?    @map("test_section_id")
+  questionGroupId String?    @map("question_group_id")
+  part            Int
+  questionNumber  Int        @default(1) @map("question_number")
+  questionType    String     @map("question_type")
+  difficulty      Difficulty @default(MEDIUM)
+  topic           String     @default("Business")
+  prompt          String
+  transcript      String?
+  audioAssetId    String?    @map("audio_asset_id")
+  imageAssetId    String?    @map("image_asset_id")
+  correctOption   String     @map("correct_option") // A, B, C, or D
+  source          String     @default("Original TOEIC-Style")
+  license         String     @default("CC-BY-4.0")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  testSection    TestSection?    @relation(fields: [testSectionId], references: [id], onDelete: SetNull)
+  questionGroup  QuestionGroup?  @relation(fields: [questionGroupId], references: [id], onDelete: SetNull)
+  audioAsset     MediaAsset?     @relation("QuestionAudio", fields: [audioAssetId], references: [id], onDelete: SetNull)
+  imageAsset     MediaAsset?     @relation("QuestionImage", fields: [imageAssetId], references: [id], onDelete: SetNull)
+  options        AnswerOption[]
+  explanation    Explanation?
+  questionTags   QuestionTag[]
+  userAnswers    UserAnswer[]
+  savedQuestions SavedQuestion[]
+
+  @@index([part, difficulty])
+  @@index([topic])
+  @@index([testSectionId])
+  @@index([questionGroupId])
+  @@map("questions")
+}
+
+model AnswerOption {
+  id         String @id @default(cuid())
+  questionId String @map("question_id")
+  label      String // A, B, C, D
+  content    String
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, label])
+  @@map("answer_options")
+}
+
+model Explanation {
+  id                 String  @id @default(cuid())
+  questionId         String  @unique @map("question_id")
+  summary            String
+  distractorAnalysis Json    @map("distractor_analysis") // { A: "...", B: "...", C: "...", D: "..." }
+  grammarNote        String? @map("grammar_note")
+  vocabularyNote     String? @map("vocabulary_note")
+  viSummary          String? @map("vi_summary")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("explanations")
+}
+
+model Tag {
+  id       String      @id @default(cuid())
+  name     String      @unique
+  category TagCategory
+
+  questionTags QuestionTag[]
+
+  @@map("tags")
+}
+
+model QuestionTag {
+  questionId String @map("question_id")
+  tagId      String @map("tag_id")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, tagId])
+  @@map("question_tags")
+}
+
+model TestAttempt {
+  id                       String        @id @default(cuid())
+  userId                   String        @map("user_id")
+  testId                   String        @map("test_id")
+  status                   AttemptStatus @default(IN_PROGRESS)
+  startedAt                DateTime      @default(now()) @map("started_at")
+  completedAt              DateTime?     @map("completed_at")
+  totalTimeSpentSec        Int           @default(0) @map("total_time_spent_sec")
+  listeningTimeLeftSec     Int           @default(2700) @map("listening_time_left_sec")
+  readingTimeLeftSec       Int           @default(4500) @map("reading_time_left_sec")
+  currentQuestionIndex     Int           @default(0) @map("current_question_index")
+  markedQuestionIds        Json          @default("[]") @map("marked_question_ids")
+  listeningRawScore        Int           @default(0) @map("listening_raw_score")
+  readingRawScore          Int           @default(0) @map("reading_raw_score")
+  estimatedListeningScore  Int           @default(5) @map("estimated_listening_score")
+  estimatedReadingScore    Int           @default(5) @map("estimated_reading_score")
+  estimatedTotalScore      Int           @default(10) @map("estimated_total_score")
+  correctCount             Int           @default(0) @map("correct_count")
+  incorrectCount           Int           @default(0) @map("incorrect_count")
+  unansweredCount          Int           @default(0) @map("unanswered_count")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test        Test         @relation(fields: [testId], references: [id], onDelete: Cascade)
+  userAnswers UserAnswer[]
+
+  @@index([userId, status])
+  @@index([testId])
+  @@map("test_attempts")
+}
+
+model PracticeSession {
+  id             String      @id @default(cuid())
+  userId         String      @map("user_id")
+  part           Int?
+  difficulty     Difficulty?
+  topic          String?
+  totalQuestions Int         @map("total_questions")
+  correctCount   Int         @default(0) @map("correct_count")
+  timeSpentSec   Int         @default(0) @map("time_spent_sec")
+  completedAt    DateTime    @default(now()) @map("completed_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAnswers UserAnswer[]
+
+  @@index([userId, completedAt])
+  @@map("practice_sessions")
+}
+
+model UserAnswer {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  questionId        String   @map("question_id")
+  testAttemptId     String?  @map("test_attempt_id")
+  practiceSessionId String?  @map("practice_session_id")
+  selectedOption    String?  @map("selected_option")
+  isCorrect         Boolean  @default(false) @map("is_correct")
+  timeSpentSec      Int      @default(0) @map("time_spent_sec")
+  isMarkedForReview Boolean  @default(false) @map("is_marked_for_review")
+  answeredAt        DateTime @default(now()) @map("answered_at")
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question        Question         @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  testAttempt     TestAttempt?     @relation(fields: [testAttemptId], references: [id], onDelete: Cascade)
+  practiceSession PracticeSession? @relation(fields: [practiceSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isCorrect])
+  @@index([testAttemptId])
+  @@index([practiceSessionId])
+  @@index([questionId])
+  @@map("user_answers")
+}
+
+model SavedQuestion {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  questionId String   @map("question_id")
+  note       String?
+  savedAt    DateTime @default(now()) @map("saved_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@map("saved_questions")
+}
+
+model Vocabulary {
+  id             String     @id @default(cuid())
+  word           String     @unique
+  ipa            String
+  audioUrl       String?    @map("audio_url")
+  viMeaning      String     @map("vi_meaning")
+  enDefinition   String     @map("en_definition")
+  exampleEn      String     @map("example_en")
+  exampleVi      String     @map("example_vi")
+  wordType       String     @map("word_type")
+  synonyms       Json       @default("[]")
+  antonyms       Json       @default("[]")
+  topic          String
+  difficulty     Difficulty @default(MEDIUM)
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  collectionWords   CollectionWord[]
+  flashcardProgress FlashcardProgress[]
+  flashcardReviews  FlashcardReview[]
+
+  @@index([topic, difficulty])
+  @@map("vocabulary")
+}
+
+model VocabularyCollection {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  topic       String
+  isSystem    Boolean  @default(true) @map("is_system")
+  userId      String?  @map("user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user  User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  words CollectionWord[]
+
+  @@index([topic])
+  @@index([userId])
+  @@map("vocabulary_collections")
+}
+
+model CollectionWord {
+  collectionId String @map("collection_id")
+  vocabularyId String @map("vocabulary_id")
+
+  collection VocabularyCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary           @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, vocabularyId])
+  @@map("collection_words")
+}
+
+model FlashcardProgress {
+  id           String          @id @default(cuid())
+  userId       String          @map("user_id")
+  vocabularyId String          @map("vocabulary_id")
+  status       FlashcardStatus @default(NEW)
+  isFavorite   Boolean         @default(false) @map("is_favorite")
+  repetitions  Int             @default(0)
+  intervalDays Int             @default(0) @map("interval_days")
+  easeFactor   Float           @default(2.5) @map("ease_factor")
+  nextReviewAt DateTime        @default(now()) @map("next_review_at")
+  lastReviewAt DateTime?       @map("last_review_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vocabularyId])
+  @@index([userId, nextReviewAt])
+  @@map("flashcard_progress")
+}
+
+model FlashcardReview {
+  id           String       @id @default(cuid())
+  userId       String       @map("user_id")
+  vocabularyId String       @map("vocabulary_id")
+  rating       ReviewRating
+  reviewedAt   DateTime     @default(now()) @map("reviewed_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabulary Vocabulary @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@map("flashcard_reviews")
+}
