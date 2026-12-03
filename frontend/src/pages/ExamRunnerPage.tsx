@@ -98,6 +98,18 @@ export const ExamRunnerPage: React.FC = () => {
   const currentQ = questions[currentIdx];
   const isListeningPhase = currentQ ? currentQ.part <= 4 : true;
 
+  // Warn before closing tab during active exam
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (!submittedRef.current && attemptId) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [attemptId]);
+
   // Countdown timer
   useEffect(() => {
     if (loading || !attemptId) return;
@@ -204,7 +216,7 @@ export const ExamRunnerPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-mono font-semibold text-slate-800">
+          <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-mono font-semibold tabular-nums text-slate-800">
             <Clock className="h-4 w-4 text-blue-600" />
             <span>
               {isListeningPhase
@@ -247,7 +259,7 @@ export const ExamRunnerPage: React.FC = () => {
 
           {imgUrl && (
             <div className="max-w-lg overflow-hidden rounded-xl border border-slate-200">
-              <img src={imgUrl} alt="TOEIC Photograph" className="w-full h-auto" />
+              <img src={imgUrl} alt="TOEIC Photograph" width={640} height={400} className="w-full h-auto" />
             </div>
           )}
 
@@ -350,7 +362,7 @@ export const ExamRunnerPage: React.FC = () => {
 
       {/* Confirm Submit Modal */}
       {showConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 overscroll-contain">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center gap-2 text-slate-900">
               <AlertCircle className="h-5 w-5 text-blue-600" />

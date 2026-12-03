@@ -314,6 +314,8 @@ export const PracticePage: React.FC = () => {
               <img
                 src={imageUrl}
                 alt={currentQuestion.imageAsset?.altText || 'TOEIC Part 1 photograph'}
+                width={640}
+                height={400}
                 className="w-full h-auto object-contain"
               />
             </div>
