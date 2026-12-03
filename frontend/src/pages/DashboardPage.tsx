@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useDataCacheStore } from '../store/dataCacheStore';
+import { useAuthStore } from '../store/authStore';
 
 interface DashboardData {
   summary: {
@@ -89,6 +90,7 @@ function formatDuration(seconds: number): string {
 
 export const DashboardPage: React.FC = () => {
   const { getEntry, setEntry } = useDataCacheStore();
+  const user = useAuthStore((s) => s.user);
   const cached = getEntry<DashboardData>('dashboard');
   const [data, setData] = useState<DashboardData | null>(cached);
   const [loading, setLoading] = useState(!cached);
@@ -131,6 +133,11 @@ export const DashboardPage: React.FC = () => {
   }
 
   const { summary } = data;
+  const targetScore = user?.targetScore ?? 750;
+  const scorePct =
+    summary.estimatedToeicScore !== null
+      ? Math.min(100, Math.round((summary.estimatedToeicScore / targetScore) * 100))
+      : 0;
   const lrComparisonData = [
     { name: 'Listening (Parts 1–4)', accuracy: summary.listeningAccuracy, count: summary.listeningCompleted },
     { name: 'Reading (Parts 5–7)', accuracy: summary.readingAccuracy, count: summary.readingCompleted },
@@ -140,37 +147,47 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Learning Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            Real-time analytics calculated from your practice sessions, mock exams, and flashcards.
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Learning Dashboard</h1>
+          <p className="text-sm text-slate-600 mt-0.5">
+            Live progress across practice drills, mock exams, and spaced-repetition flashcards.
           </p>
         </div>
         <div className="flex gap-2">
           <Link
             to="/practice"
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
-            <BookOpen className="h-4 w-4" />
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
             Practice Now
           </Link>
         </div>
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 tabular-nums">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Estimated TOEIC</span>
-            <Award className="h-4 w-4 text-blue-600" />
+            <Award className="h-4 w-4 text-blue-600" aria-hidden="true" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
             {summary.estimatedToeicScore !== null ? `${summary.estimatedToeicScore} / 990` : '—'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {summary.estimatedToeicScore !== null
-              ? `L: ${summary.estimatedListeningScore} · R: ${summary.estimatedReadingScore} (Est.)`
-              : 'Complete a mock test'}
-          </p>
+          {summary.estimatedToeicScore !== null ? (
+            <div className="mt-2 space-y-1">
+              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-blue-600 transition-all"
+                  style={{ width: `${scorePct}%` }}
+                />
+              </div>
+              <p className="text-xs text-slate-500">
+                L: {summary.estimatedListeningScore} · R: {summary.estimatedReadingScore} · Goal: {targetScore}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-1 text-xs text-slate-500">Goal: {targetScore} · Take a mock test</p>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

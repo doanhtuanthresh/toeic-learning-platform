@@ -43,28 +43,30 @@ export const AppShell: React.FC = () => {
       >
         Skip to main content
       </a>
+
       {/* Mobile Header */}
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
-        <div className="flex items-center gap-2 font-bold text-slate-900">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur-sm px-4 py-3 lg:hidden">
+        <div className="flex items-center gap-2.5 font-bold text-slate-900">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <GraduationCap className="h-5 w-5" />
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
           </div>
-          <span>TOEICMaster</span>
+          <span translate="no" className="tracking-tight">TOEICMaster</span>
         </div>
         <button
+          type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-          aria-label="Toggle navigation"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
         </button>
       </header>
 
       {/* Sidebar */}
       <aside
         className={`${
-          mobileOpen ? 'fixed inset-0 z-40 flex' : 'hidden'
-        } lg:static lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-slate-200 lg:bg-white`}
+          mobileOpen ? 'fixed inset-0 z-40 flex overscroll-contain' : 'hidden'
+        } lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-slate-200 lg:bg-white`}
       >
         {mobileOpen && (
           <div
@@ -74,21 +76,21 @@ export const AppShell: React.FC = () => {
         )}
         <div className="relative z-50 flex h-full w-64 flex-col justify-between bg-white border-r border-slate-200 p-4">
           <div>
-            <div className="hidden lg:flex items-center gap-2.5 px-2 py-3 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                <GraduationCap className="h-5 w-5" />
+            <div className="hidden lg:flex items-center gap-3 px-2 py-2.5 mb-5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <span className="block text-base font-bold text-slate-900 leading-tight">
+                <span translate="no" className="block text-base font-bold text-slate-900 tracking-tight leading-tight">
                   TOEICMaster
                 </span>
                 <span className="block text-xs text-slate-500">
-                  L&R Learning Platform
+                  L&amp;R Learning Platform
                 </span>
               </div>
             </div>
 
-            <nav className="space-y-1">
+            <nav aria-label="Main navigation" className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -98,36 +100,37 @@ export const AppShell: React.FC = () => {
                     end={item.end}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         isActive
-                          ? 'bg-blue-50 text-blue-700'
+                          ? 'bg-blue-50 text-blue-700 font-semibold'
                           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                       }`
                     }
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
                   </NavLink>
                 );
               })}
             </nav>
           </div>
 
-          <div className="border-t border-slate-100 pt-4">
-            <div className="mb-3 px-2">
-              <p className="text-sm font-semibold text-slate-800 truncate">
+          <div className="border-t border-slate-200 pt-4 space-y-3">
+            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2.5">
+              <p className="text-sm font-semibold text-slate-900 truncate">
                 {user?.name || 'Learner'}
               </p>
-              <p className="text-xs text-slate-500 truncate">
-                Target: {user?.targetScore ?? 750} pts
+              <p className="text-xs text-slate-500 tabular-nums">
+                Target score: <span className="font-semibold text-blue-700">{user?.targetScore ?? 750}</span> pts
               </p>
             </div>
             <button
+              type="button"
               onClick={handleLogout}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
             >
-              <LogOut className="h-4 w-4" />
-              <span>Sign out</span>
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
