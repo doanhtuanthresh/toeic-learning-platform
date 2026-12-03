@@ -58,6 +58,7 @@ router.post(
           difficulty: true,
           topic: true,
           prompt: true,
+          transcript: true,
           source: true,
           license: true,
           audioAsset: { select: { url: true, mimeType: true, durationS: true } },
@@ -69,6 +70,7 @@ router.post(
               title: true,
               passageText: true,
               passageType: true,
+              transcript: true,
               audioAsset: {
                 select: { url: true, mimeType: true, durationS: true },
               },

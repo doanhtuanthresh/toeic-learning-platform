@@ -10,6 +10,7 @@ interface ExamQuestion {
   part: number;
   questionNumber: number;
   prompt: string;
+  transcript?: string | null;
   questionGroupId?: string | null;
   audioAsset?: { url: string } | null;
   imageAsset?: { url: string; altText?: string | null } | null;
@@ -22,6 +23,7 @@ interface QuestionGroup {
   title?: string | null;
   passageText?: string | null;
   passageType?: string | null;
+  transcript?: string | null;
   audioAsset?: { url: string } | null;
   imageAsset?: { url: string; altText?: string | null } | null;
 }
@@ -266,7 +268,11 @@ export const ExamRunnerPage: React.FC = () => {
           {currentQ.part <= 4 && (
             <AudioPlayer
               audioUrl={audioUrl}
-              speechText={`Question ${currentQ.questionNumber}. Listen carefully and select the best answer.`}
+              speechText={
+                currentQ.transcript ||
+                group?.transcript ||
+                `Question ${currentQ.questionNumber}. Listen carefully and select the best answer.`
+              }
               label={`Listening Track — Question ${currentQ.questionNumber}`}
               lockReplay
             />

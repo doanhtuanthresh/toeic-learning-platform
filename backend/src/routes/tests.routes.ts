@@ -144,6 +144,7 @@ router.post(
                   title: true,
                   passageText: true,
                   passageType: true,
+                  transcript: true,
                   audioAsset: {
                     select: { url: true, mimeType: true, durationS: true },
                   },
@@ -160,6 +161,7 @@ router.post(
                   difficulty: true,
                   topic: true,
                   prompt: true,
+                  transcript: true,
                   questionGroupId: true,
                   audioAsset: {
                     select: { url: true, mimeType: true, durationS: true },

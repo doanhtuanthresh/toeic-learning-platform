@@ -20,6 +20,7 @@ interface QuestionItem {
   difficulty: string;
   topic: string;
   prompt: string;
+  transcript?: string | null;
   audioAsset?: { url: string } | null;
   imageAsset?: { url: string; altText?: string | null } | null;
   questionGroup?: {
@@ -27,6 +28,7 @@ interface QuestionItem {
     title?: string | null;
     passageText?: string | null;
     passageType?: string | null;
+    transcript?: string | null;
     audioAsset?: { url: string } | null;
     imageAsset?: { url: string; altText?: string | null } | null;
   } | null;
@@ -338,8 +340,10 @@ export const PracticePage: React.FC = () => {
             <AudioPlayer
               audioUrl={audioUrl}
               speechText={
+                currentQuestion.transcript ||
+                currentQuestion.questionGroup?.transcript ||
                 currentFeedback?.transcript ||
-                `TOEIC Part ${currentQuestion.part} audio track. Answer based on the recording.`
+                `TOEIC Part ${currentQuestion.part} audio track.`
               }
               label={`Part ${currentQuestion.part} Audio`}
             />

@@ -8,6 +8,46 @@ interface AudioPlayerProps {
   lockReplay?: boolean;
 }
 
+function speakSequentially(
+  text: string,
+  rate: number,
+  onDone: () => void
+) {
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length === 0) {
+    onDone();
+    return;
+  }
+
+  let idx = 0;
+  const speakNext = () => {
+    if (idx >= lines.length) {
+      onDone();
+      return;
+    }
+    const rawLine = lines[idx++];
+    const isWoman = rawLine.startsWith('Woman:');
+    const isMan = rawLine.startsWith('Man:');
+    const cleanLine = rawLine.replace(/^(Woman|Man|Q):\s*/i, '');
+
+    const utterance = new SpeechSynthesisUtterance(cleanLine);
+    utterance.lang = 'en-US';
+    utterance.rate = rate;
+    if (isWoman) utterance.pitch = 1.15;
+    else if (isMan) utterance.pitch = 0.88;
+
+    utterance.onend = () => speakNext();
+    utterance.onerror = () => onDone();
+    window.speechSynthesis.speak(utterance);
+  };
+
+  speakNext();
+}
+
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   audioUrl,
   speechText,
@@ -54,14 +94,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         setIsPlaying(false);
       } else {
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(speechText);
-        utterance.lang = 'en-US';
-        utterance.rate = rate;
-        utterance.onend = () => setIsPlaying(false);
-        utterance.onerror = () => setIsPlaying(false);
-        window.speechSynthesis.speak(utterance);
         setIsPlaying(true);
         setHasPlayed(true);
+        speakSequentially(speechText, rate, () => setIsPlaying(false));
       }
     }
   };
@@ -76,13 +111,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       setHasPlayed(true);
     } else if (speechText && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(speechText);
-      utterance.lang = 'en-US';
-      utterance.rate = rate;
-      utterance.onend = () => setIsPlaying(false);
-      window.speechSynthesis.speak(utterance);
       setIsPlaying(true);
       setHasPlayed(true);
+      speakSequentially(speechText, rate, () => setIsPlaying(false));
     }
   };
 
@@ -101,24 +132,24 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           type="button"
           onClick={handleToggle}
           disabled={lockReplay && hasPlayed && !isPlaying}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:bg-slate-300"
           aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
         >
-          {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+          {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4 ml-0.5" aria-hidden="true" />}
         </button>
         <div>
           <div className="flex items-center gap-1.5 text-sm font-medium text-slate-800">
-            <Volume2 className="h-4 w-4 text-blue-600" />
+            <Volume2 className="h-4 w-4 text-blue-600" aria-hidden="true" />
             <span>{label}</span>
           </div>
           <p className="text-xs text-slate-500">
             {isPlaying
-              ? 'Playing audio...'
+              ? 'Playing audio…'
               : lockReplay && hasPlayed
                 ? 'Audio played (exam mode: single playback)'
                 : audioUrl
                   ? 'Click play to listen'
-                  : 'Browser speech synthesis ready'}
+                  : 'Click play to listen to spoken recording'}
           </p>
         </div>
       </div>
@@ -128,9 +159,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           <button
             type="button"
             onClick={handleReplay}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Replay
           </button>
         )}
