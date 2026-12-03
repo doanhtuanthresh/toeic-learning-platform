@@ -4,6 +4,8 @@ dist/
 backend/.env
 frontend/.env
 .vercel/
+.agents/
+skills-lock.json
 *.log
 
 .vercel
