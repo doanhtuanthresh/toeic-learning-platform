@@ -33,7 +33,7 @@ interface VocabCard {
 }
 
 export const VocabularyPage: React.FC = () => {
-  const { getEntry, setEntry, invalidate } = useDataCacheStore();
+  const { getEntry, setEntry, isFresh, invalidate } = useDataCacheStore();
   const cachedDue = getEntry<any>('vocabDue');
   const cachedCols = getEntry<any[]>('vocabCollections');
 
@@ -91,11 +91,15 @@ export const VocabularyPage: React.FC = () => {
   };
 
   useEffect(() => {
-    api.get('/flashcards/collections').then((res) => {
-      setCollections(res.data.data);
-      setEntry('vocabCollections', res.data.data);
-    });
-    loadDue(Boolean(cachedDue));
+    if (!isFresh('vocabCollections', 120_000)) {
+      api.get('/flashcards/collections').then((res) => {
+        setCollections(res.data.data);
+        setEntry('vocabCollections', res.data.data);
+      });
+    }
+    if (!isFresh('vocabDue', 60_000)) {
+      loadDue(Boolean(cachedDue));
+    }
   }, []);
 
   useEffect(() => {

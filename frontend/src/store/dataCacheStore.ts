@@ -9,6 +9,7 @@ interface DataCacheState {
   entries: Record<string, CacheEntry>;
   setEntry: (key: string, data: any) => void;
   getEntry: <T = any>(key: string) => T | null;
+  isFresh: (key: string, ttlMs?: number) => boolean;
   invalidate: (keys: string[]) => void;
   clearAll: () => void;
 }
@@ -26,6 +27,12 @@ export const useDataCacheStore = create<DataCacheState>((set, get) => ({
 
   getEntry: <T = any>(key: string): T | null => {
     return (get().entries[key]?.data as T) ?? null;
+  },
+
+  isFresh: (key: string, ttlMs = 60_000): boolean => {
+    const entry = get().entries[key];
+    if (!entry) return false;
+    return Date.now() - entry.updatedAt < ttlMs;
   },
 
   invalidate: (keys) =>

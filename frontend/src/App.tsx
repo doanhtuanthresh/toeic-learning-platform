@@ -56,6 +56,16 @@ export function App() {
   useEffect(() => {
     if (token) {
       fetchMe();
+      // Prefetch tab chunks in idle time so tab switches never wait on JS downloads
+      const timer = setTimeout(() => {
+        import('./pages/PracticePage');
+        import('./pages/MockTestsPage');
+        import('./pages/MistakeAnalysisPage');
+        import('./pages/VocabularyPage');
+        import('./pages/HistoryPage');
+        import('./pages/ProfilePage');
+      }, 600);
+      return () => clearTimeout(timer);
     }
   }, [token, fetchMe]);
 

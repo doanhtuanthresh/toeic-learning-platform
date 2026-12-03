@@ -29,13 +29,14 @@ interface MockTest {
 }
 
 export const MockTestsPage: React.FC = () => {
-  const { getEntry, setEntry } = useDataCacheStore();
+  const { getEntry, setEntry, isFresh } = useDataCacheStore();
   const cached = getEntry<MockTest[]>('tests');
   const [tests, setTests] = useState<MockTest[]>(cached || []);
   const [loading, setLoading] = useState(!cached);
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (isFresh('tests', 60_000)) return;
     api
       .get('/tests')
       .then((res) => {

@@ -71,7 +71,7 @@ export const PracticePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialPart = Number(searchParams.get('part') || 5);
 
-  const { getEntry, setEntry, invalidate } = useDataCacheStore();
+  const { getEntry, setEntry, isFresh, invalidate } = useDataCacheStore();
   const cachedTopics = getEntry<string[]>('practiceTopics');
   const [part, setPart] = useState<number>(initialPart >= 1 && initialPart <= 7 ? initialPart : 5);
   const [difficulty, setDifficulty] = useState<string>('ALL');
@@ -96,6 +96,7 @@ export const PracticePage: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
+    if (isFresh('practiceTopics', 120_000)) return;
     api.get('/questions/topics').then((res) => {
       const list = res.data.data || [];
       setTopics(list);

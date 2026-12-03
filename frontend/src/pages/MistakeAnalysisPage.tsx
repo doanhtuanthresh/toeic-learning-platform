@@ -13,7 +13,7 @@ import { api } from '../api/client';
 import { useDataCacheStore } from '../store/dataCacheStore';
 
 export const MistakeAnalysisPage: React.FC = () => {
-  const { getEntry, setEntry } = useDataCacheStore();
+  const { getEntry, setEntry, isFresh } = useDataCacheStore();
   const cached = getEntry<any>('mistakes');
   const [data, setData] = useState<any>(cached);
   const [loading, setLoading] = useState(!cached);
@@ -21,6 +21,7 @@ export const MistakeAnalysisPage: React.FC = () => {
   const [explainingId, setExplainingId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isFresh('mistakes', 60_000)) return;
     api
       .get('/analytics/mistakes')
       .then((res) => {
@@ -73,7 +74,7 @@ export const MistakeAnalysisPage: React.FC = () => {
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                   <Tooltip />
-                  <Bar dataKey="count" name="Mistakes" fill="#ef4444" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="count" name="Mistakes" fill="#ef4444" radius={[6, 6, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

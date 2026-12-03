@@ -89,7 +89,7 @@ function formatDuration(seconds: number): string {
 }
 
 export const DashboardPage: React.FC = () => {
-  const { getEntry, setEntry } = useDataCacheStore();
+  const { getEntry, setEntry, isFresh } = useDataCacheStore();
   const user = useAuthStore((s) => s.user);
   const cached = getEntry<DashboardData>('dashboard');
   const [data, setData] = useState<DashboardData | null>(cached);
@@ -97,6 +97,7 @@ export const DashboardPage: React.FC = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (isFresh('dashboard', 60_000)) return;
     api
       .get('/analytics/dashboard')
       .then((res) => {
@@ -269,6 +270,7 @@ export const DashboardPage: React.FC = () => {
                     stroke="#2563eb"
                     strokeWidth={2.5}
                     dot={{ r: 4 }}
+                    isAnimationActive={false}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -290,7 +292,7 @@ export const DashboardPage: React.FC = () => {
                 <XAxis dataKey="label" tick={{ fontSize: 12 }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="accuracy" name="Accuracy (%)" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="accuracy" name="Accuracy (%)" fill="#2563eb" radius={[6, 6, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -311,7 +313,7 @@ export const DashboardPage: React.FC = () => {
                 <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 12 }} />
                 <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="accuracy" name="Accuracy (%)" fill="#3b82f6" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="accuracy" name="Accuracy (%)" fill="#3b82f6" radius={[0, 6, 6, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

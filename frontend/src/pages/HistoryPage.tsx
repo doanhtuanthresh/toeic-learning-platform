@@ -5,13 +5,14 @@ import { api } from '../api/client';
 import { useDataCacheStore } from '../store/dataCacheStore';
 
 export const HistoryPage: React.FC = () => {
-  const { getEntry, setEntry } = useDataCacheStore();
+  const { getEntry, setEntry, isFresh } = useDataCacheStore();
   const cached = getEntry<any>('history');
   const [data, setData] = useState<any>(cached);
   const [tab, setTab] = useState<'MOCK' | 'PRACTICE' | 'SAVED' | 'VOCAB'>('MOCK');
   const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {
+    if (isFresh('history', 60_000)) return;
     api
       .get('/history')
       .then((res) => {
